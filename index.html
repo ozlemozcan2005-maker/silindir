@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sanal Silindir Dilimleme</title>
+  <style>
+    :root {
+      --bg: #eef4fa;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1060px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e40af, #2563eb);
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      opacity: 0.92;
+      margin-top: 4px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .controls {
+      padding: 16px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 840px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .control-header span.val {
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .quick-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .quick-btn {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .quick-btn:hover, .quick-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 450px;
+      background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);
+      touch-action: none;
+      user-select: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .hint-overlay {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--text);
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .observation-bar {
+      padding: 16px 24px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .observation-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .obs-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .obs-card h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .obs-card p {
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Sanal Silindir Dilimleme</h1>
+      <p>Sürgüyle dilim sayısını 4'ten 64'e kadar değiştirin; sol taraftaki silindiri ve sağ taraftaki oluşan prizmayı karşılaştırın.</p>
+    </div>
+    <div class="badge">8. Sınıf Matematik • Silindirin Hacmi</div>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <div class="control-header">
+        <label for="sliceSlider">Dilim Sayısı</label>
+        <span class="val" id="sliceVal">8 eş dilim</span>
+      </div>
+      <input type="range" id="sliceSlider" min="4" max="64" step="2" value="8" />
+      <div class="quick-btns" id="quickBtns">
+        <button class="quick-btn" data-val="4">4</button>
+        <button class="quick-btn active" data-val="8">8</button>
+        <button class="quick-btn" data-val="16">16</button>
+        <button class="quick-btn" data-val="32">32</button>
+        <button class="quick-btn" data-val="64">64</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="tiltSlider">Bakış Açısı (Üstten ↔ Yandan)</label>
+        <span class="val" id="tiltVal">Perspektif</span>
+      </div>
+      <input type="range" id="tiltSlider" min="0.28" max="0.95" step="0.01" value="0.52" />
+      <span style="font-size: 0.78rem; color: var(--muted);">Üst tabanı görmek için sağa, yüksekliği görmek için sola kaydırın.</span>
+    </div>
+
+    <div class="action-btns">
+      <button class="btn btn-secondary" id="resetBtn">🔄 Dilimleri Sıfırla</button>
+      <button class="btn btn-primary" id="explodeBtn">↔ Dilimleri Ayır</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <div class="hint-overlay">💡 Sol tarafta dilimlenmiş silindiri, sağ tarafta ise bu dilimlerin yan yana dizilmesiyle oluşan cismi görüyorsunuz. Dilimleri sürükleyerek de inceleyebilirsiniz.</div>
+    <div class="status-pill" id="progressPill">8 Dilimle Oluşan Cisim</div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+
+  <div class="observation-bar">
+    <div class="obs-card">
+      <h3>Oluşan Cisim Hangi Cisme Benziyor?</h3>
+      <p id="obsShape">Köşeleri belirginleşmeye başlayan prizma taslağı</p>
+    </div>
+    <div class="obs-card">
+      <h3>Ön ve Arka Yüzleri Nasıl Görünüyor?</h3>
+      <p id="obsFace">Yaylar küçüldü ama dalgalı görünüm sürüyor</p>
+    </div>
+    <div class="obs-card">
+      <h3>Boyut İlişkisi (Keşif)</h3>
+      <p id="obsFormula">Taban Uzunluğu ≈ π·r | Genişlik ≈ r | Yükseklik = h</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const sliceSlider = document.getElementById('sliceSlider');
+  const sliceVal = document.getElementById('sliceVal');
+  const tiltSlider = document.getElementById('tiltSlider');
+  const tiltVal = document.getElementById('tiltVal');
+  const resetBtn = document.getElementById('resetBtn');
+  const explodeBtn = document.getElementById('explodeBtn');
+  const progressPill = document.getElementById('progressPill');
+  const obsShape = document.getElementById('obsShape');
+  const obsFace = document.getElementById('obsFace');
+  const quickBtns = document.querySelectorAll('.quick-btn');
+
+  let numSlices = 8;
+  let tilt = 0.52;
+  let isExploded = false;
+
+  let cylSlices = [];
+  let prismSlices = [];
+
+  let draggingItem = null;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  let R = 90;
+  let H = 125;
+  let cylCenter = { x: 230, y: 215 };
+  let prismCenter = { x: 690, y: 215 };
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const w = rect.width;
+    const h = rect.height;
+
+    if (w < 700) {
+      R = Math.min(62, w * 0.15);
+      H = 92;
+      cylCenter = { x: w * 0.5, y: h * 0.28 };
+      prismCenter = { x: w * 0.5, y: h * 0.72 };
+    } else {
+      R = Math.min(92, w * 0.105);
+      H = 125;
+      cylCenter = { x: w * 0.23, y: h * 0.49 };
+      prismCenter = { x: w * 0.69, y: h * 0.49 };
+    }
+
+    recomputePositions(true);
+  }
+
+  function createSlices(n) {
+    numSlices = n;
+    cylSlices = [];
+    prismSlices = [];
+    const dTheta = (Math.PI * 2) / n;
+
+    for (let i = 0; i < n; i++) {
+      const startAngle = -Math.PI / 2 + i * dTheta;
+      const midAngle = startAngle + dTheta / 2;
+
+      cylSlices.push({
+        group: 'cyl',
+        index: i,
+        dTheta: dTheta,
+        x: cylCenter.x,
+        y: cylCenter.y,
+        angle: midAngle,
+        targetX: cylCenter.x,
+        targetY: cylCenter.y,
+        targetAngle: midAngle
+      });
+
+      prismSlices.push({
+        group: 'prism',
+        index: i,
+        dTheta: dTheta,
+        x: prismCenter.x,
+        y: prismCenter.y,
+        angle: 0,
+        targetX: prismCenter.x,
+        targetY: prismCenter.y,
+        targetAngle: 0
+      });
+    }
+
+    recomputePositions(true);
+    updateObservations();
+  }
+
+  function recomputePositions(snap = false) {
+    const dTheta = (Math.PI * 2) / numSlices;
+    const halfTheta = dTheta / 2;
+    const gapFactor = isExploded ? 1.24 : 1.0;
+
+    // 1. Sol taraftaki Silindir Dilimleri
+    const cylExplode = isExploded ? 14 : 2.5;
+    cylSlices.forEach((s, i) => {
+      const midAngle = -Math.PI / 2 + i * dTheta + halfTheta;
+      s.targetX = cylCenter.x + Math.cos(midAngle) * cylExplode;
+      s.targetY = cylCenter.y + Math.sin(midAngle) * cylExplode * tilt;
+      s.targetAngle = midAngle;
+
+      if (snap && (!draggingItem || draggingItem !== s)) {
+        s.x = s.targetX;
+        s.y = s.targetY;
+        s.angle = s.targetAngle;
+      }
+    });
+
+    // 2. Sağ taraftaki Prizma Dizilimi (Yaylar bir öne bir arkaya)
+    const stepX = R * Math.sin(halfTheta) * gapFactor;
+    const totalWidth = (numSlices - 1) * stepX;
+    const startX = prismCenter.x - totalWidth / 2;
+    const offsetY = (R * Math.cos(halfTheta)) / 2;
+
+    prismSlices.forEach((s, i) => {
+      const isEven = i % 2 === 0;
+      s.targetX = startX + i * stepX;
+      // Görseldeki gibi: çift indisli dilimlerin yayı öne (aşağı), tek indisli dilimlerin yayı arkaya (yukarı)
+      s.targetY = prismCenter.y + (isEven ? -offsetY : offsetY) * tilt;
+      s.targetAngle = isEven ? Math.PI / 2 : -Math.PI / 2;
+
+      if (snap && (!draggingItem || draggingItem !== s)) {
+        s.x = s.targetX;
+        s.y = s.targetY;
+        s.angle = s.targetAngle;
+      }
+    });
+  }
+
+  function updateObservations() {
+    sliceVal.textContent = `${numSlices} eş dilim`;
+    progressPill.textContent = `${numSlices} Dilimle Oluşan Cisim`;
+
+    quickBtns.forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.val) === numSlices);
+    });
+
+    if (numSlices <= 6) {
+      obsShape.textContent = 'Dalgalı yüzeyli kaba bir cisim (Prizmaya henüz tam benzemiyor)';
+      obsFace.textContent = 'Belirgin şekilde kavisli (yay biçiminde) görünüyor';
+    } else if (numSlices <= 12) {
+      obsShape.textContent = 'Köşeleri belirginleşmeye başlayan prizma taslağı';
+      obsFace.textContent = 'Yaylar küçüldü ama dalgalı görünüm sürüyor';
+    } else if (numSlices <= 24) {
+      obsShape.textContent = 'Dikdörtgenler prizmasına oldukça yakın bir cisim';
+      obsFace.textContent = 'Ön ve arka yüzler düzleşmeye başladı';
+    } else if (numSlices <= 40) {
+      obsShape.textContent = 'Dikdörtgenler prizmasına çok yakın bir cisim';
+      obsFace.textContent = 'Neredeyse düz bir dikdörtgen yüzeye dönüştü';
+    } else {
+      obsShape.textContent = 'Dikdörtgenler Prizması (Limit durumu)';
+      obsFace.textContent = 'Düzgün ve düz bir dikdörtgen yüzey gibi görünüyor';
+    }
+  }
+
+  function drawWedge(s) {
+    const a1 = s.angle - s.dTheta / 2;
+    const a2 = s.angle + s.dTheta / 2;
+    const effectiveH = H * (1.15 - tilt * 0.45);
+
+    const cx = s.x;
+    const cyTop = s.y - effectiveH / 2;
+    const cyBot = s.y + effectiveH / 2;
+
+    const p1Top = {
+      x: cx + R * Math.cos(a1),
+      y: cyTop + R * Math.sin(a1) * tilt
+    };
+    const p2Top = {
+      x: cx + R * Math.cos(a2),
+      y: cyTop + R * Math.sin(a2) * tilt
+    };
+
+    const cBot = { x: cx, y: cyBot };
+    const p1Bot = { x: p1Top.x, y: p1Top.y + effectiveH };
+    const p2Bot = { x: p2Top.x, y: p2Top.y + effectiveH };
+
+    // Yan düz yüzey 1
+    drawQuad(
+      { x: cx, y: cyTop }, p1Top, p1Bot, cBot,
+      '#c9651e', '#8c420e'
+    );
+
+    // Yan düz yüzey 2
+    drawQuad(
+      { x: cx, y: cyTop }, p2Top, p2Bot, cBot,
+      '#d46f26', '#8c420e'
+    );
+
+    // Dış kavisli yüzey (Yay kısmı - Turuncu)
+    ctx.beginPath();
+    ctx.moveTo(p1Top.x, p1Top.y);
+    ctx.ellipse(cx, cyTop, R, R * tilt, 0, a1, a2, false);
+    ctx.lineTo(p2Bot.x, p2Bot.y);
+    ctx.ellipse(cx, cyBot, R, R * tilt, 0, a2, a1, true);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(p1Top.x, cyTop, p2Top.x, cyTop);
+    grad.addColorStop(0, '#e67e30');
+    grad.addColorStop(0.5, '#f29346');
+    grad.addColorStop(1, '#cf691f');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#7c3709';
+    ctx.lineWidth = numSlices > 32 ? 0.5 : 0.9;
+    ctx.stroke();
+
+    // Üst daire dilimi tabanı (Mavi)
+    ctx.beginPath();
+    ctx.moveTo(cx, cyTop);
+    ctx.ellipse(cx, cyTop, R, R * tilt, 0, a1, a2, false);
+    ctx.closePath();
+    ctx.fillStyle = '#689fd4';
+    ctx.fill();
+    ctx.strokeStyle = '#2b547e';
+    ctx.lineWidth = numSlices > 32 ? 0.5 : 0.9;
+    ctx.stroke();
+  }
+
+  function drawQuad(p1, p2, p3, p4, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.lineTo(p3.x, p3.y);
+    ctx.lineTo(p4.x, p4.y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = numSlices > 32 ? 0.4 : 0.8;
+    ctx.stroke();
+  }
+
+  function drawArrow(fromX, fromY, toX, toY) {
+    ctx.save();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.fillStyle = '#94a3b8';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(toX, toY);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    const headlen = 10;
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    ctx.beginPath();
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    // İki şekil arasına dönüşüm oku çiz (yatay düzende)
+    if (rect.width >= 700) {
+      drawArrow(cylCenter.x + R + 24, cylCenter.y, prismCenter.x - R * 1.65, prismCenter.y);
+    }
+
+    // Alt etiketler
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 13.5px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${numSlices} Eş Dilimli Silindir`, cylCenter.x, rect.height - 16);
+    ctx.fillText(`${numSlices} Dilim ile Oluşan Cisim (Prizma Modeli)`, prismCenter.x, rect.height - 16);
+
+    const allSlices = [...cylSlices, ...prismSlices];
+
+    allSlices.forEach(s => {
+      if (draggingItem !== s) {
+        s.x += (s.targetX - s.x) * 0.18;
+        s.y += (s.targetY - s.y) * 0.18;
+      }
+    });
+
+    // Sol silindiri derinliğe göre sırala ve çiz
+    const sortedCyl = [...cylSlices].sort((a, b) => {
+      if (draggingItem === a) return 1;
+      if (draggingItem === b) return -1;
+      const ay = a.y + Math.sin(a.angle) * (R * 0.4 * tilt);
+      const by = b.y + Math.sin(b.angle) * (R * 0.4 * tilt);
+      return ay - by;
+    });
+    sortedCyl.forEach(drawWedge);
+
+    // Sağ prizmayı derinliğe göre sırala ve çiz
+    const sortedPrism = [...prismSlices].sort((a, b) => {
+      if (draggingItem === a) return 1;
+      if (draggingItem === b) return -1;
+      const ay = a.y + Math.sin(a.angle) * (R * 0.4 * tilt);
+      const by = b.y + Math.sin(b.angle) * (R * 0.4 * tilt);
+      return ay - by;
+    });
+    sortedPrism.forEach(drawWedge);
+
+    requestAnimationFrame(render);
+  }
+
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: clientX - rect.left,
+      y: clientY - rect.top
+    };
+  }
+
+  function onPointerDown(e) {
+    const pos = getPointerPos(e);
+    let closest = null;
+    let minDist = 60;
+
+    [...cylSlices, ...prismSlices].forEach(s => {
+      const cx = s.x + Math.cos(s.angle) * (R * 0.45);
+      const cy = s.y + Math.sin(s.angle) * (R * 0.45 * tilt);
+      const dist = Math.hypot(pos.x - cx, pos.y - cy);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = s;
+      }
+    });
+
+    if (closest) {
+      draggingItem = closest;
+      dragOffsetX = pos.x - closest.x;
+      dragOffsetY = pos.y - closest.y;
+    }
+  }
+
+  function onPointerMove(e) {
+    if (!draggingItem) return;
+    e.preventDefault();
+    const pos = getPointerPos(e);
+    draggingItem.x = pos.x - dragOffsetX;
+    draggingItem.y = pos.y - dragOffsetY;
+  }
+
+  function onPointerUp() {
+    draggingItem = null;
+  }
+
+  sliceSlider.addEventListener('input', (e) => {
+    createSlices(Number(e.target.value));
+  });
+
+  quickBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.val);
+      sliceSlider.value = val;
+      createSlices(val);
+    });
+  });
+
+  tiltSlider.addEventListener('input', (e) => {
+    tilt = Number(e.target.value);
+    if (tilt > 0.8) tiltVal.textContent = 'Üstten Bakış';
+    else if (tilt < 0.38) tiltVal.textContent = 'Yandan Bakış';
+    else tiltVal.textContent = 'Perspektif';
+    recomputePositions(true);
+  });
+
+  explodeBtn.addEventListener('click', () => {
+    isExploded = !isExploded;
+    explodeBtn.textContent = isExploded ? '🧲 Dilimleri Birleştir' : '↔ Dilimleri Ayır';
+    recomputePositions(false);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    isExploded = false;
+    explodeBtn.textContent = '↔ Dilimleri Ayır';
+    recomputePositions(false);
+  });
+
+  canvas.addEventListener('mousedown', onPointerDown);
+  window.addEventListener('mousemove', onPointerMove);
+  window.addEventListener('mouseup', onPointerUp);
+
+  canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+  window.addEventListener('touchmove', onPointerMove, { passive: false });
+  window.addEventListener('touchend', onPointerUp);
+  window.addEventListener('resize', resizeCanvas);
+
+  resizeCanvas();
+  createSlices(8);
+  render();
+</script>
+</body>
+</html>
